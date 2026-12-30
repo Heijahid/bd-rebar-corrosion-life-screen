@@ -1,0 +1,6 @@
+element,cover_mm,k_mm_sqrt_yr,cs_pct,ccrit_pct,d_1e12_m2_s,age_yr,note
+Coastal column,35,3.0,1.0,0.4,8,20,synthetic
+Dhaka beam,30,5.0,0.3,0.4,6,18,synthetic
+Bridge pier splash zone,50,2.5,1.2,0.4,4,25,synthetic
+Old balcony slab,20,6.0,0.5,0.4,10,30,synthetic
+New frame column,45,3.5,0.4,0.4,3,2,synthetic

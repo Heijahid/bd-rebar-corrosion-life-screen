@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BD Rebar Corrosion Life Screen</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:linear-gradient(160deg,#fff7e8,#f3e5cf 55%,#e7dcc3);color:#3d2c1e}
+.wrap{max-width:1080px;margin:auto;padding:28px 18px 48px}h1{font-size:clamp(28px,5vw,46px);margin:6px 0;color:#5b3418}
+.sub{font-family:system-ui;color:#6b563e;max-width:760px;line-height:1.55}.badge{display:inline-block;background:#b85c2e;color:#fff;padding:5px 12px;border-radius:99px;font:600 12px system-ui;letter-spacing:.08em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:22px}
+.card{background:rgba(255,252,245,.92);border:1px solid #e2cdaa;border-radius:20px;padding:20px;box-shadow:0 12px 30px rgba(91,52,24,.12)}
+label{display:block;font:600 13px system-ui;margin:13px 0 5px;color:#6b4a2a}input{width:100%;padding:10px 12px;border:1px solid #d8bd93;border-radius:10px;background:#fffdf8;font-size:15px}
+.big{font-size:42px;color:#a34d20}.risk{display:inline-block;padding:6px 14px;border-radius:99px;background:#f6d9b8;font:700 14px system-ui}
+.row{display:flex;justify-content:space-between;font-family:system-ui;padding:9px 0;border-bottom:1px dashed #e2cdaa}
+.bar{height:14px;background:#efe0c6;border-radius:99px;overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#d98a4b,#a34d20)}
+button{background:#7a4a21;color:#fff;border:0;padding:11px 18px;border-radius:12px;font:600 14px system-ui;cursor:pointer;margin:4px 4px 0 0}
+small{font-family:system-ui;color:#7a6650;line-height:1.5}table{width:100%;border-collapse:collapse;font-family:system-ui;font-size:13px}td,th{padding:7px;border-bottom:1px solid #ead9ba;text-align:left}
+</style></head><body><div class="wrap">
+<span class="badge">BANGLADESH · RC DURABILITY SCREENING</span>
+<h1>How long before the steel starts to rust?</h1>
+<p class="sub">Carbonation creeps in from the surface; chloride rides in with coastal air and brackish water. This screen races both fronts to the rebar — cover, concrete quality and exposure decide who wins. Screening/teaching only, not a substitute for inspection or design.</p>
+<div class="grid">
+<div class="card"><h2>Element &amp; exposure</h2>
+<label>Concrete cover (mm)</label><input id="cover" type="number" value="40" step="1">
+<label>Carbonation coefficient K (mm/√year)</label><input id="k" type="number" value="4" step="0.5">
+<label>Surface chloride Cs (% by binder)</label><input id="cs" type="number" value="0.8" step="0.1">
+<label>Critical chloride Ccrit (% by binder)</label><input id="ccrit" type="number" value="0.4" step="0.05">
+<label>Chloride diffusion D (×10⁻¹² m²/s)</label><input id="d" type="number" value="5" step="0.5">
+<label>Element age (years)</label><input id="age" type="number" value="15" step="1">
+<label>Propagation allowance after initiation (years, your input)</label><input id="prop" type="number" value="6" step="1">
+<p><button onclick="preset('coast')">Coastal preset</button><button onclick="preset('dhaka')">Dhaka preset</button></p>
+<small>Presets are illustrative starting points, not code values. Edit every number to your element.</small></div>
+<div class="card"><h2>Result</h2><div class="big" id="remaining">–</div><p><span class="risk" id="risk">–</span></p>
+<div class="row"><span>Governing front</span><b id="gov">–</b></div>
+<div class="row"><span>Carbonation reaches steel</span><b id="tcarb">–</b></div>
+<div class="row"><span>Chloride reaches Ccrit</span><b id="tchl">–</b></div>
+<div class="row"><span>Monte Carlo P(life already used up)</span><b id="pmc">–</b></div>
+<p><small>Carbonation front vs cover</small></p><div class="bar"><i id="barcarb"></i></div>
+<p><small>Chloride at steel vs critical</small></p><div class="bar"><i id="barchl"></i></div>
+<small>Seeded Monte Carlo (4,000 runs) varies cover, K and D. Negative remaining life means inspect now — it does not prove failure.</small></div>
+<div class="card"><h2>What buys the most years?</h2><div id="opts"></div>
+<h2 style="margin-top:22px">Synthetic portfolio</h2>
+<table><tr><th>Element (synthetic)</th><th>Remaining</th><th>Risk</th></tr><tbody id="portfolio"></tbody></table>
+<small>Portfolio rows are synthetic examples, labelled as such — not surveyed buildings.</small></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id), SEC=365.25*24*3600;
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
+ const y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
+function chlAt(cover,years,cs,d){if(years<=0)return 0;const D=d*1e-12*1e6*SEC;return cs*(1-erf(cover/(2*Math.sqrt(D*years))))}
+function chlYears(cover,cs,cc,d){if(cs<=cc)return Infinity;let lo=1e-9,hi=500;
+ if(chlAt(cover,hi,cs,d)<cc)return Infinity;
+ for(let i=0;i<80;i++){const m=(lo+hi)/2;chlAt(cover,m,cs,d)<cc?lo=m:hi=m}return (lo+hi)/2}
+function assess(p){const tc=(p.cover/p.k)**2,tl=chlYears(p.cover,p.cs,p.ccrit,p.d),ti=Math.min(tc,tl);
+ return{tc,tl,ti,gov:tc<=tl?'Carbonation':'Chloride',rem:ti+p.prop-p.age}}
+function risk(r){return r<=0?'Critical':r<10?'High':r<25?'Moderate':'Low'}
+function read(){return{cover:+$('cover').value,k:+$('k').value,cs:+$('cs').value,ccrit:+$('ccrit').value,d:+$('d').value,age:+$('age').value,prop:+$('prop').value}}
+let seed=42;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+function gauss(){return Math.sqrt(-2*Math.log(rnd()||1e-9))*Math.cos(2*Math.PI*rnd())}
+function fmt(y){return isFinite(y)?y.toFixed(1)+' yr':'>500 yr'}
+function run(){const p=read(),r=assess(p);
+ $('remaining').textContent=r.rem.toFixed(1)+' years left';$('risk').textContent=risk(r.rem)+' risk';
+ $('gov').textContent=r.gov;$('tcarb').textContent=fmt(r.tc);$('tchl').textContent=fmt(r.tl);
+ seed=42;let hit=0;for(let i=0;i<4000;i++){const q={...p,cover:Math.max(5,p.cover+gauss()*0.15*p.cover),
+  k:p.k*Math.exp(gauss()*0.35),d:p.d*Math.exp(gauss()*0.6)};if(assess(q).rem<=0)hit++}
+ $('pmc').textContent=(100*hit/4000).toFixed(1)+'%';
+ $('barcarb').style.width=Math.min(100,100*p.k*Math.sqrt(Math.max(p.age,0))/p.cover)+'%';
+ $('barchl').style.width=Math.min(100,100*chlAt(p.cover,p.age,p.cs,p.d)/p.ccrit)+'%';
+ const opts=[['Extra 15 mm cover',{...p,cover:p.cover+15}],['Coating (K & D halved)',{...p,k:p.k/2,d:p.d/2}],
+  ['Denser concrete (D/4)',{...p,d:p.d/4}],['Surface chloride −30%',{...p,cs:p.cs*0.7}]]
+  .map(([n,q])=>[n,assess(q).rem-r.rem]).sort((a,b)=>b[1]-a[1]);
+ $('opts').innerHTML=opts.map(([n,g])=>`<div class="row"><span>${n}</span><b>+${g.toFixed(1)} yr</b></div>`).join('');
+ const rows=[['Coastal column',35,3,1.0,8,20],['Dhaka beam',30,5,0.3,6,18],['Bridge pier splash zone',50,2.5,1.2,4,25],
+  ['Old balcony slab',20,6,0.5,10,30],['New frame column',45,3.5,0.4,3,2]];
+ $('portfolio').innerHTML=rows.map(([n,cover,k,cs,d,age])=>{const q=assess({cover,k,cs,ccrit:0.4,d,age,prop:6});
+  return `<tr><td>${n}</td><td>${q.rem.toFixed(1)} yr</td><td>${risk(q.rem)}</td></tr>`}).join('')}
+function preset(x){if(x==='coast'){$('cover').value=40;$('k').value=3;$('cs').value=1.0;$('d').value=6}
+ else{$('cover').value=30;$('k').value=5;$('cs').value=0.3;$('d').value=6}run()}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',run));run();
+</script></body></html>
